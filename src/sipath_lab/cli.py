@@ -9,7 +9,7 @@ import sys
 
 from . import benchmark, exchange, history, recommend
 from .match import characterize
-from .records import read
+from .records import outcome, read
 
 
 def parser():
@@ -61,7 +61,7 @@ def execute(args):
             return history.index(db, (read(f) for f in args.files))
         if args.command == "list":
             return [dict(study=s["study"], design=s["profile"]["design"], pdk=s["profile"]["pdk"],
-                         outcomes=Counter(t["status"] for t in s["trials"]))
+                         outcomes=Counter(outcome(t) for t in s["trials"]))
                     for s in history.studies(db, args.design, args.pdk)]
         if args.command == "inspect":
             return history.inspect(db, args.study)

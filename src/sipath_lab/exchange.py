@@ -1,7 +1,7 @@
 """Exchange only a narrow set of numeric or boolean tuning suggestions."""
 import json
 
-from .records import canonical, digest, eligible, identifier, number, require, score, validate
+from .records import canonical, digest, eligible, identifier, number, outcome, require, score, validate
 
 SCHEMA = "sipath.strategies/v1"
 NUMERIC = {"place.density", "place.seed", "place.max_util", "cts.distance_between_buffers",
@@ -27,7 +27,7 @@ def share(studies):
         if not order:
             continue
         point = order[0]["params"]
-        if not safe(point) or any(t["status"] in ("failed", "ineligible") and t["params"] == point
+        if not safe(point) or any(outcome(t) in ("failed", "ineligible") and t["params"] == point
                                   for t in study["trials"]):
             continue
         suggestion = dict(technology=p["technology"], tools=p["tools"], params=point,

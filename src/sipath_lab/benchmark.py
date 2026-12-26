@@ -2,14 +2,14 @@
 from collections import Counter
 
 from .match import match
-from .records import canonical, digest, eligible, require, score, validate
+from .records import canonical, digest, eligible, outcome as observation, require, score, validate
 
 
 def summary(study):
     rows = study["trials"]
     qualified = [r for r in rows if eligible(r)]
     best = min(qualified, key=lambda r: (score(r, study["objectives"]), r["trial"]), default=None)
-    return dict(attempted=study["attempted"], outcomes=dict(Counter(r["status"] for r in rows)),
+    return dict(attempted=study["attempted"], outcomes=dict(Counter(observation(r) for r in rows)),
                 first_feasible=min((r["trial"] for r in qualified), default=None), best=best)
 
 
@@ -42,8 +42,8 @@ def compare(cold, seeded, source):
                   budget=cold["budget"], cold=a, seeded=b, winner=None, delta={}, seeds=[])
     for t in starts:
         outcome = "unknown"
-        if t["status"] in ("failed", "ineligible"):
-            outcome = t["status"]
+        if observation(t) in ("budget", "failed", "ineligible"):
+            outcome = observation(t)
         elif eligible(t) and a["best"]:
             left, right = score(a["best"], cold["objectives"]), score(t, cold["objectives"])
             outcome = "regressed" if right > left else "improved" if right < left else "tied"

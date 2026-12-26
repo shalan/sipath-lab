@@ -6,7 +6,7 @@ from collections import defaultdict
 from copy import deepcopy
 
 from .match import match
-from .records import canonical, constraints, digest, eligible, number, objectives, require, score
+from .records import canonical, constraints, digest, eligible, number, objectives, outcome, require, score
 
 
 def in_space(point, space):
@@ -50,14 +50,9 @@ def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, s
     rejected = []
     comparisons = []
     failures = defaultdict(list)
-    for report in transfers:
-        if report["inputs"] == target["inputs"] and report["policy"] == digest([goals, bounds]):
-            for seed in report["seeds"]:
-                if seed["outcome"] in ("regressed", "failed", "ineligible"):
-                    blocked.add(canonical(seed["params"]))
-                    rejected.append(dict(params=seed["params"], reason="recorded transfer " + seed["outcome"],
-                                         report=report["id"]))
+    exhausted = set()
     for study in studies:
+        exhausted.update(t["id"] for t in study["trials"] if outcome(t) == "budget")
         p = study["profile"]
         similarity = match(p, target, transfer=transfer, weights=weights)
         comparisons.append(dict(study=study["study"], **similarity))
@@ -78,17 +73,28 @@ def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, s
                 continue
             key = canonical(params)
             if not eligible(t):
-                if t["status"] in ("ineligible", "failed"):
+                if outcome(t) in ("ineligible", "failed"):
                     failures[key].append(dict(source=source, outcome=t["status"]))
                     if similarity["kind"] == "exact":
                         blocked.add(key)
-                rejected.append(dict(source=source, reason=t["status"]))
+                rejected.append(dict(source=source, reason=outcome(t)))
                 continue
             entry = pool.setdefault(key, dict(params=params, support=[]))
             rank = ranks[score(t, goals)]
             entry["support"].append(dict(source=source, study=study["study"], kind=similarity["kind"],
                                          rank=rank + 1, distance=similarity["distance"],
                                          fraction=rank / max(1, len(order) - 1)))
+    for report in transfers:
+        if report["inputs"] == target["inputs"] and report["policy"] == digest([goals, bounds]):
+            for seed in report["seeds"]:
+                # Older transfer reports called budget stops failures. Check the
+                # original trial when its graph is present in the local index.
+                if seed.get("trial") in exhausted:
+                    continue
+                if seed["outcome"] in ("regressed", "failed", "ineligible"):
+                    blocked.add(canonical(seed["params"]))
+                    rejected.append(dict(params=seed["params"], reason="recorded transfer " + seed["outcome"],
+                                         report=report["id"]))
     if transfer:
         for hint in shared:
             if any(hint[k] != target[k] for k in ("technology", "tools")):
