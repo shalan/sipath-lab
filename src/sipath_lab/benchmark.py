@@ -30,11 +30,13 @@ def compare(cold, seeded, source):
     require(all("initial_source" not in t for t in cold["trials"]), "cold study contains seeds")
     points = {t["id"]: canonical(t["params"]) for t in source["trials"] if eligible(t)}
     starts = [t for t in seeded["trials"] if "initial_source" in t]
-    require(starts and sorted(t["trial"] for t in starts) == list(range(1, len(starts) + 1)) and
+    origins = [t.get("proposal_trials", [t["trial"]])[0] for t in starts]
+    require(starts and sorted(origins) == list(range(1, len(starts) + 1)) and
             all(points.get(t["initial_source"]) == canonical(t["params"]) for t in starts),
             "seeds must start the study and match verified source points")
     for s in (cold, seeded):
-        require(len(s["trials"]) == s["attempted"], "need evidence for every target attempt")
+        covered = sum(len(t.get("proposal_trials", [t["trial"]])) for t in s["trials"])
+        require(covered == s["attempted"], "need evidence for every target attempt")
     a, b = summary(cold), summary(seeded)
     result = dict(schema="sipath.transfer/v1", source=source["profile"]["design"], target=cold["profile"]["design"],
                   studies={k: s["study"] for k, s in (("source", source), ("cold", cold), ("seeded", seeded))},

@@ -64,6 +64,14 @@ SiPath does the final validation of the design, tunable knobs and values.
 
 ## Transfer reports
 
+A staged point pruned and promoted later can have several proposal numbers
+for one graph. For [SiPath #620](https://github.com/shalan/sipath/issues/620)
+exports, `proposal_trials` lists those numbers. The first identifies the
+original seed. The `trial` field still identifies the actual measurement,
+including when reporting the first feasible result. Each attempt must be
+accounted for exactly once and each graph contributes at most one observation.
+Re-export older studies with missing proposal history before comparing them.
+
 `compare COLD SEEDED --source SOURCE` requires distinct trusted studies, a
 different source design, compatible technology, identical target inputs,
 equal budgets and attempt counts, the same search fingerprint and goal
