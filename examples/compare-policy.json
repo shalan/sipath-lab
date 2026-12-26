@@ -1,0 +1,19 @@
+{
+  "max_trials": 2,
+  "space": {
+    "place.density": [
+      0.55,
+      0.65,
+      0.75
+    ]
+  },
+  "objectives": {
+    "signoff.wns": "max",
+    "extract.cell_area_um2": "min"
+  },
+  "constraints": {
+    "signoff.whs": {
+      "min": 0
+    }
+  }
+}

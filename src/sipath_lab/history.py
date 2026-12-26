@@ -5,7 +5,7 @@ from contextlib import contextmanager
 import json
 import sqlite3
 
-from .records import canonical, require, validate
+from .records import canonical, digest, require, validate
 
 
 @contextmanager
@@ -22,6 +22,7 @@ def database(path):
             graph TEXT PRIMARY KEY, study TEXT NOT NULL REFERENCES study(id), outcome TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS by_design ON study(design,pdk);
         CREATE TABLE IF NOT EXISTS shared(id TEXT PRIMARY KEY, suggestion TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS transfer(id TEXT PRIMARY KEY, report TEXT NOT NULL);
         PRAGMA user_version=1;
         """)
         with db:
@@ -62,3 +63,16 @@ def inspect(db, study):
     row = db.execute("SELECT document FROM study WHERE id=?", (study,)).fetchone()
     require(row, "study not found")
     return validate(json.loads(row[0]))
+
+
+def record(db, result):
+    key = digest(result)
+    db.execute("INSERT OR IGNORE INTO transfer VALUES(?,?)", (key, canonical(result)))
+    return key
+
+
+def transfers(db):
+    for key, raw in db.execute("SELECT id,report FROM transfer ORDER BY id"):
+        result = json.loads(raw)
+        require(key == digest(result) and result["schema"] == "sipath.transfer/v1", "changed transfer report")
+        yield dict(result, id=key)

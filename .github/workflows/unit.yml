@@ -1,0 +1,28 @@
+name: offline
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install .
+      - run: python -m unittest discover -s tests -v
+      - name: Try installed commands on synthetic records
+        run: |
+          sipath-lab index examples/synthetic-study.json
+          sipath-lab recommend examples/target.json examples/search.json --transfer --emit warm-spec > warm.json
+          python -c 'import json; assert json.load(open("warm.json"))["initial_trials"][0]["params"] == {"place.density": 0.65}'
+          sipath-lab share aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa > share.json
+          sipath-lab --db other.db import-shared share.json
+          sipath-lab --db other.db recommend examples/target.json examples/search.json --transfer --include-shared --emit proposals

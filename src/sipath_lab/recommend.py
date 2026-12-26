@@ -6,7 +6,7 @@ from collections import defaultdict
 from copy import deepcopy
 
 from .match import match
-from .records import canonical, constraints, eligible, number, objectives, require, score
+from .records import canonical, constraints, digest, eligible, number, objectives, require, score
 
 
 def in_space(point, space):
@@ -42,7 +42,7 @@ def policy(spec):
     return objectives(spec["objectives"]), constraints(spec.get("constraints", {}))
 
 
-def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, shared=()):
+def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, shared=(), transfers=()):
     goals, bounds = policy(spec)
     require(type(limit) is int and 1 <= limit <= spec["max_trials"], "limit must fit max_trials")
     pool = {}
@@ -50,6 +50,13 @@ def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, s
     rejected = []
     comparisons = []
     failures = defaultdict(list)
+    for report in transfers:
+        if report["inputs"] == target["inputs"] and report["policy"] == digest([goals, bounds]):
+            for seed in report["seeds"]:
+                if seed["outcome"] in ("regressed", "failed", "ineligible"):
+                    blocked.add(canonical(seed["params"]))
+                    rejected.append(dict(params=seed["params"], reason="recorded transfer " + seed["outcome"],
+                                         report=report["id"]))
     for study in studies:
         p = study["profile"]
         similarity = match(p, target, transfer=transfer, weights=weights)
@@ -61,7 +68,9 @@ def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, s
             continue
         # Use ranks within each design. Raw slack is not comparable across clock targets.
         order = sorted((t for t in study["trials"] if eligible(t)), key=lambda t: (score(t, goals), t["id"]))
-        ranks = {t["id"]: i for i, t in enumerate(order)}
+        ranks = {}
+        for i, t in enumerate(order):
+            ranks.setdefault(score(t, goals), i)
         for t in study["trials"]:
             params, source = t["params"], t["id"]
             if not in_space(params, spec["space"]):
@@ -76,13 +85,17 @@ def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, s
                 rejected.append(dict(source=source, reason=t["status"]))
                 continue
             entry = pool.setdefault(key, dict(params=params, support=[]))
+            rank = ranks[score(t, goals)]
             entry["support"].append(dict(source=source, study=study["study"], kind=similarity["kind"],
-                                         rank=ranks[source] + 1, distance=similarity["distance"],
-                                         fraction=ranks[source] / max(1, len(order) - 1)))
+                                         rank=rank + 1, distance=similarity["distance"],
+                                         fraction=rank / max(1, len(order) - 1)))
     if transfer:
         for hint in shared:
             if any(hint[k] != target[k] for k in ("technology", "tools")):
                 rejected.append(dict(source=hint["id"], reason="shared technology or tools differ"))
+                continue
+            if hint["policy"] != digest([goals, bounds]):
+                rejected.append(dict(source=hint["id"], reason="different shared objective policy"))
                 continue
             if not in_space(hint["params"], spec["space"]):
                 rejected.append(dict(source=hint["id"], reason="shared point outside target space"))
@@ -92,7 +105,8 @@ def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, s
     choices = []
     for key, entry in pool.items():
         if key in blocked:
-            rejected.append(dict(params=entry["params"], reason="previous failure on target"))
+            if failures[key]:
+                rejected.append(dict(params=entry["params"], reason="previous failure on target"))
             continue
         support = entry["support"]
         support.sort(key=lambda s: (s["kind"] != "exact", s["distance"], s["rank"], s["source"]))
@@ -109,7 +123,7 @@ def recommend(studies, target, spec, *, limit=1, transfer=False, weights=None, s
         choices.append(((priority, penalty, -len(support), key), entry))
     selected = [entry for _, entry in sorted(choices)[:limit]]
     points = [dict(params=item["params"], source=item["source"]) for item in selected]
-    return dict(target=target["inputs"], comparisons=comparisons, rejected=rejected,
+    return dict(schema="sipath.recommendations/v1", target=target["inputs"], comparisons=comparisons, rejected=rejected,
                 playbooks=selected, candidates=points)
 
 
