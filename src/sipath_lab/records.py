@@ -85,7 +85,16 @@ def meets(metrics, bounds):
 
 
 def score(t, goals):
-    return tuple(t["metrics"][o["metric"]] * (1 if o["goal"] == "min" else -1) for o in goals)
+    """Compare signoff slacks in ns at SiPath's 1 ps resolution, leaving evidence intact."""
+    def value(goal):
+        metric = goal["metric"]
+        raw = t["metrics"][metric]
+        if metric.startswith(("signoff.wns_", "signoff.whs_", "signoff.tns_")) or metric in (
+                "signoff.wns", "signoff.whs", "signoff.tns"):
+            raw = round(raw, 3)
+        return raw if goal["goal"] == "min" else -raw
+
+    return tuple(value(o) for o in goals)
 
 
 def eligible(t):

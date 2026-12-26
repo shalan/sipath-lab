@@ -69,6 +69,10 @@ trial graphs and incomplete target histories are excluded. The operator
 must keep all target results out of training and control resource parity.
 The files alone cannot prove a clean experimental split.
 
+Signoff WNS, WHS and TNS (including corner values) rank to 1 ps, matching
+SiPath's independent evaluator. Ties advance to the next objective. Bounds,
+stored measurements and reported deltas keep full precision.
+
 Metric deltas are seeded minus cold. Ties retain the baseline. Both arms
 need a feasible result to declare a winner. `--record` saves the
 `sipath.transfer/v1` report. A failed, ineligible or strictly worse seed
