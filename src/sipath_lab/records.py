@@ -105,11 +105,19 @@ def validate(study):
     require(isinstance(trials, list) and trials and type(study["budget"]) is int and
             type(study["attempted"]) is int and len(trials) <= study["attempted"] <= study["budget"],
             "invalid trial count or budget")
-    ids, numbers = set(), set()
+    ids, numbers, claimed = set(), set(), set()
     for t in trials:
         identifier(t["id"], "trial")
         require(type(t["trial"]) is int and 1 <= t["trial"] <= study["attempted"]
                 and t["id"] not in ids and t["trial"] not in numbers, "duplicate or invalid trial")
+        proposals = t.get("proposal_trials", [t["trial"]])
+        require(isinstance(proposals, list) and proposals
+                and all(type(n) is int and 1 <= n <= study["attempted"] for n in proposals)
+                and proposals == sorted(set(proposals)) and t["trial"] in proposals
+                and not claimed.intersection(proposals), "invalid or overlapping proposal history")
+        claimed.update(proposals)
+        if "initial_source" in t:
+            require(isinstance(t["initial_source"], str) and t["initial_source"].strip(), "invalid initial source")
         ids.add(t["id"])
         numbers.add(t["trial"])
         require(isinstance(t["params"], dict) and t["params"] and all(
@@ -124,5 +132,7 @@ def validate(study):
             require(eligible(t), "missing verification evidence")
             require(all(g["metric"] in metrics for g in goals) and meets(metrics, bounds),
                     "missing objective or violated bound")
+    if any("proposal_trials" in t for t in trials):
+        require(len(claimed) == study["attempted"], "incomplete proposal history")
     canonical(study)
     return study

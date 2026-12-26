@@ -69,6 +69,14 @@ trial graphs and incomplete target histories are excluded. The operator
 must keep all target results out of training and control resource parity.
 The files alone cannot prove a clean experimental split.
 
+A staged point pruned and promoted later can have several proposal numbers
+for one graph. For [SiPath #620](https://github.com/shalan/sipath/issues/620)
+exports, `proposal_trials` lists those numbers. The first identifies the
+original seed. The `trial` field still identifies the actual measurement,
+including when reporting the first feasible result. Each attempt must be
+accounted for exactly once and each graph contributes at most one observation.
+Re-export older studies with missing proposal history before comparing them.
+
 Metric deltas are seeded minus cold. Ties retain the baseline. Both arms
 need a feasible result to declare a winner. `--record` saves the
 `sipath.transfer/v1` report. A failed, ineligible or strictly worse seed
