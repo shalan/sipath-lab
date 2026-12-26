@@ -5,7 +5,8 @@ import json
 import sqlite3
 import sys
 
-from . import history
+from . import history, recommend
+from .match import characterize
 from .records import read
 
 
@@ -20,6 +21,13 @@ def parser():
     listing.add_argument("--pdk")
     show = sub.add_parser("inspect", help="show a local study with trial provenance")
     show.add_argument("study")
+    suggest = sub.add_parser("recommend", help="rank eligible strategies and explain rejections")
+    suggest.add_argument("profile")
+    suggest.add_argument("spec", help="unseeded target search specification in JSON")
+    suggest.add_argument("--limit", type=int, default=1)
+    suggest.add_argument("--transfer", action="store_true", help="also consider other designs")
+    suggest.add_argument("--weights", help="JSON file with feature weights")
+    suggest.add_argument("--emit", choices=("explanation", "warm-spec", "proposals"), default="explanation")
     return cli
 
 
@@ -33,6 +41,16 @@ def execute(args):
                     for s in history.studies(db, args.design, args.pdk)]
         if args.command == "inspect":
             return history.inspect(db, args.study)
+        if args.command == "recommend":
+            target = characterize(read(args.profile))
+            spec = read(args.spec)
+            result = recommend.recommend(history.studies(db), target, spec, transfer=args.transfer,
+                                         weights=read(args.weights) if args.weights else None, limit=args.limit)
+            if args.emit == "warm-spec":
+                return recommend.warm_spec(spec, result)
+            if args.emit == "proposals":
+                return recommend.proposals(result)
+            return result
         raise ValueError("unknown command")
 
 
