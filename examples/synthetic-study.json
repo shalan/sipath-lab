@@ -1,0 +1,109 @@
+{
+  "schema": "sipath.experiments/v1",
+  "study": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "profile": {
+    "design": "synthetic_source",
+    "inputs": "1111111111111111",
+    "pdk": "sky130A",
+    "technology": "2222222222222222",
+    "tools": "3333333333333333",
+    "constraints": "4444444444444444",
+    "features": {
+      "synth_cells": 200,
+      "synth_flops": 24,
+      "synth_period_ns": 10,
+      "synth_area_um2": 1500,
+      "std_util": 0.35,
+      "macros": 0
+    }
+  },
+  "objectives": [
+    {
+      "metric": "signoff.wns",
+      "goal": "max"
+    }
+  ],
+  "constraints": {
+    "signoff.whs": {
+      "min": 0
+    }
+  },
+  "search": "5555555555555555",
+  "budget": 3,
+  "attempted": 3,
+  "trials": [
+    {
+      "id": "5555555555555555555555555555555555555555555555555555555555555555",
+      "trial": 1,
+      "params": {
+        "place.density": 0.55
+      },
+      "status": "feasible",
+      "execution": "completed",
+      "verification": "passed",
+      "metrics": {
+        "signoff.wns": 0.42,
+        "signoff.whs": 0.04
+      },
+      "producers": {
+        "signoff.wns": "signoff.0",
+        "signoff.whs": "signoff.0"
+      },
+      "checks": {
+        "setup": "passed",
+        "hold": "passed",
+        "drc": "passed",
+        "lvs": "passed",
+        "drv": "passed",
+        "annotation": "passed",
+        "density": "passed",
+        "antenna": "passed",
+        "equivalence": "passed",
+        "unconstrained": "passed"
+      }
+    },
+    {
+      "id": "6666666666666666666666666666666666666666666666666666666666666666",
+      "trial": 2,
+      "params": {
+        "place.density": 0.65
+      },
+      "status": "feasible",
+      "execution": "completed",
+      "verification": "passed",
+      "metrics": {
+        "signoff.wns": 0.59,
+        "signoff.whs": 0.04
+      },
+      "producers": {
+        "signoff.wns": "signoff.0",
+        "signoff.whs": "signoff.0"
+      },
+      "checks": {
+        "setup": "passed",
+        "hold": "passed",
+        "drc": "passed",
+        "lvs": "passed",
+        "drv": "passed",
+        "annotation": "passed",
+        "density": "passed",
+        "antenna": "passed",
+        "equivalence": "passed",
+        "unconstrained": "passed"
+      }
+    },
+    {
+      "id": "7777777777777777777777777777777777777777777777777777777777777777",
+      "trial": 3,
+      "params": {
+        "place.density": 0.75
+      },
+      "status": "failed",
+      "execution": "failed",
+      "verification": "omitted",
+      "metrics": {},
+      "producers": {},
+      "checks": {}
+    }
+  ]
+}

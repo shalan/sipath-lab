@@ -1,0 +1,19 @@
+{
+  "schema": "sipath.profile/v1",
+  "profile": {
+    "design": "synthetic_target",
+    "inputs": "eeeeeeeeeeeeeeee",
+    "pdk": "sky130A",
+    "technology": "2222222222222222",
+    "tools": "3333333333333333",
+    "constraints": "cccccccccccccccc",
+    "features": {
+      "synth_cells": 280,
+      "synth_flops": 29,
+      "synth_period_ns": 10,
+      "synth_area_um2": 1500,
+      "std_util": 0.35,
+      "macros": 0
+    }
+  }
+}

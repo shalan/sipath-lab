@@ -1,0 +1,21 @@
+{
+  "max_trials": 2,
+  "space": {
+    "place.density": [
+      0.55,
+      0.65,
+      0.75
+    ]
+  },
+  "objectives": [
+    {
+      "metric": "signoff.wns",
+      "goal": "max"
+    }
+  ],
+  "constraints": {
+    "signoff.whs": {
+      "min": 0
+    }
+  }
+}
