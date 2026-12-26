@@ -93,6 +93,11 @@ def eligible(t):
             and all(t.get("checks", {}).get(g) == "passed" for g in GATES))
 
 
+def outcome(trial):
+    """Resource exhaustion is evidence about the budget, not the design point."""
+    return "budget" if trial.get("execution") == "budget" else trial["status"]
+
+
 def validate(study):
     require(study.get("schema") == "sipath.experiments/v1", "expected sipath.experiments/v1")
     identifier(study.get("study"), "study")

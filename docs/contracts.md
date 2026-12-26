@@ -22,7 +22,10 @@ safe. Reusing an ID for conflicting evidence, or counting a trial graph in
 two studies, aborts the batch. A feasible observation must have completed,
 passed verification and recorded setup, hold, DRV, annotation, antenna,
 density, DRC and LVS passes. A flow with a different scope may be excluded.
-Failed and ineligible trials are negative evidence. Pruned and unverified
+Failed and ineligible trials are negative evidence, except when execution
+stopped at a budget limit. Those attempts still count toward the trial budget
+and appear as `budget` in summaries. For old transfer reports, index the
+original study to identify budget stops previously marked as failures. Pruned and unverified
 trials give no positive support.
 
 ## Recommendations
